@@ -118,6 +118,34 @@ class JaugesTests(SocleTestCase):
         self.assertIsNone(g[self.int.id]['delta'])
 
 
+class LecturesNonObjetTests(SocleTestCase):
+    """Une lecture dont `data` n'est pas un objet JSON (uplink TTN sans payload
+    formatter : `frm_payload` est une chaîne ; liste en format standard) est
+    ignorée par le tableau de bord, au lieu d'une erreur 500 pour tout le groupe."""
+
+    def setUp(self):
+        super().setUp()
+        self.s = self.sensor('brut', protocol='ttn', location='interior')
+        now = timezone.now()
+        resp = APIClient().post(f'/api/sensors/{self.s.id}/data/', {
+            'uplink_message': {'received_at': now.isoformat(), 'frm_payload': 'AQID'},
+        }, format='json', HTTP_X_API_KEY=self.s.api_key)
+        self.assertEqual(resp.status_code, 201)
+        SensorReading.objects.create(sensor=self.s, timestamp=now, data=['humidite'])
+        SensorReading.objects.create(sensor=self.s, timestamp=now - timedelta(minutes=1), data={'humidite': 55})
+
+    def test_le_tableau_de_bord_ignore_les_lectures_qui_ne_sont_pas_des_objets(self):
+        base = f'/api/dashboard/groups/sensor/{self.s.id}'
+        resp = self.dev.get(f'{base}/fields/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), ['humidite'])
+        resp = self.dev.get(f'{base}/chart/', {'field': 'humidite', 'period': 'day'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual([p['v'] for p in resp.json()['sensors'][0]['points']], [55])
+        resp = self.dev.get(f'{base}/gauges/', {'field': 'humidite', 'period': 'day'})
+        self.assertEqual(resp.status_code, 200)
+
+
 class MessagesTTNTests(SocleTestCase):
     """Le message d'erreur TTN est rendu à l'écran : il ne doit porter ni l'URL
     demandée (texte d'une exception `requests`), ni le corps brut de la réponse."""
