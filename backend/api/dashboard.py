@@ -90,9 +90,13 @@ def _is_number(v) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
+# Une lecture n'est pas toujours un objet JSON : un uplink TTN sans « payload
+# formatter » arrive avec `frm_payload` (une chaîne), et le format standard prend
+# `data` tel quel (liste, nombre…). Ces lectures n'ont aucun champ à montrer ;
+# `.keys()` / `.get()` sur elles rendaient une erreur 500 pour tout le groupe.
 def _latest_value(sensor: Sensor, field: str):
     reading = sensor.readings.filter(data__has_key=field).order_by('-timestamp').first()
-    if reading is None:
+    if reading is None or not isinstance(reading.data, dict):
         return None, None
     return reading.data.get(field), reading.timestamp
 
@@ -141,7 +145,8 @@ class DashboardFieldsView(APIView):
         keys = set()
         for s in sensors:
             for reading in s.readings.order_by('-timestamp')[:20]:
-                keys.update(reading.data.keys())
+                if isinstance(reading.data, dict):
+                    keys.update(reading.data.keys())
         return Response(sorted(keys))
 
 
@@ -169,7 +174,8 @@ class DashboardChartView(APIView):
         series = []
         for s in sensors:
             qs = s.readings.filter(timestamp__gte=start, timestamp__lte=end, data__has_key=field).order_by('timestamp')
-            points = [{'t': _local_iso(r.timestamp), 'v': r.data.get(field)} for r in qs]
+            points = [{'t': _local_iso(r.timestamp), 'v': r.data.get(field)} for r in qs
+                      if isinstance(r.data, dict)]
             series.append({'sensor_id': s.id, 'name': s.name, 'location': s.location, 'points': points})
 
         return Response({
@@ -240,7 +246,7 @@ class DashboardGaugesView(APIView):
             values = []
             for s in sensors:
                 qs = s.readings.filter(timestamp__gte=start, timestamp__lte=end, data__has_key=field)
-                values += [r.data.get(field) for r in qs]
+                values += [r.data.get(field) for r in qs if isinstance(r.data, dict)]
             values = [v for v in values if isinstance(v, (int, float))]
             if values:
                 lo, hi = min(values), max(values)

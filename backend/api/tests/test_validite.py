@@ -118,6 +118,34 @@ class JaugesTests(SocleTestCase):
         self.assertIsNone(g[self.int.id]['delta'])
 
 
+class LecturesNonObjetTests(SocleTestCase):
+    """Une lecture dont `data` n'est pas un objet JSON (uplink TTN sans payload
+    formatter : `frm_payload` est une chaîne ; liste en format standard) est
+    ignorée par le tableau de bord, au lieu d'une erreur 500 pour tout le groupe."""
+
+    def setUp(self):
+        super().setUp()
+        self.s = self.sensor('brut', protocol='ttn', location='interior')
+        now = timezone.now()
+        resp = APIClient().post(f'/api/sensors/{self.s.id}/data/', {
+            'uplink_message': {'received_at': now.isoformat(), 'frm_payload': 'AQID'},
+        }, format='json', HTTP_X_API_KEY=self.s.api_key)
+        self.assertEqual(resp.status_code, 201)
+        SensorReading.objects.create(sensor=self.s, timestamp=now, data=['humidite'])
+        SensorReading.objects.create(sensor=self.s, timestamp=now - timedelta(minutes=1), data={'humidite': 55})
+
+    def test_le_tableau_de_bord_ignore_les_lectures_qui_ne_sont_pas_des_objets(self):
+        base = f'/api/dashboard/groups/sensor/{self.s.id}'
+        resp = self.dev.get(f'{base}/fields/')
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), ['humidite'])
+        resp = self.dev.get(f'{base}/chart/', {'field': 'humidite', 'period': 'day'})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual([p['v'] for p in resp.json()['sensors'][0]['points']], [55])
+        resp = self.dev.get(f'{base}/gauges/', {'field': 'humidite', 'period': 'day'})
+        self.assertEqual(resp.status_code, 200)
+
+
 class MessagesTTNTests(SocleTestCase):
     """Le message d'erreur TTN est rendu à l'écran : il ne doit porter ni l'URL
     demandée (texte d'une exception `requests`), ni le corps brut de la réponse."""
@@ -144,6 +172,13 @@ class MessagesTTNTests(SocleTestCase):
             with self.assertRaises(ttn.TTNError):
                 ttn.fetch_stored_uplinks(self.CONFIG)
 
+    def test_erreur_ttn_qui_n_est_pas_un_objet(self):
+        for ligne in ('{"error": "trop de requêtes"}', '[1, 2]'):
+            rep = mock.Mock(status_code=200, text=ligne + '\n')
+            with mock.patch('api.ttn.requests.get', return_value=rep):
+                with self.assertRaises(ttn.TTNError):
+                    ttn.fetch_stored_uplinks(self.CONFIG)
+
     def test_backfill_ignore_un_horodatage_illisible(self):
         wh = self.webhook('app', 'ttn', connection_config=self.CONFIG)
         s = self.sensor('w', protocol='ttn', webhook=wh, connection_config={'device_id': 'd1'})
@@ -154,6 +189,18 @@ class MessagesTTNTests(SocleTestCase):
             r = ttn.backfill(wh.connection_config, [s])
         self.assertEqual(r['inserted'], 1)
         self.assertEqual(SensorReading.objects.filter(sensor=s).count(), 1)
+
+
+class EmailNonTexteTests(SocleTestCase):
+    """`user_email` qui n'est pas une chaîne : 400, jamais 500."""
+
+    def test_user_email_non_texte_donne_400(self):
+        s = self.sensor('e1')
+        wh = self.webhook('wh-e')
+        for url in (f'/api/sensors/{s.id}/users/', f'/api/webhooks/{wh.id}/users/'):
+            for valeur in (123, ['a@b.fr'], {'x': 1}, None):
+                resp = self.dev.post(url, {'user_email': valeur}, format='json')
+                self.assertEqual(resp.status_code, 400, (url, valeur))
 
 
 class ProtocoleEtWebhookTests(SocleTestCase):

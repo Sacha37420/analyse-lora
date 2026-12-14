@@ -418,7 +418,8 @@ class SensorUserAccessListView(APIView):
 
     def post(self, request, pk):
         sensor = get_object_or_404(Sensor, pk=pk)
-        email  = request.data.get('user_email', '').strip().lower()
+        email  = request.data.get('user_email', '')
+        email  = email.strip().lower() if isinstance(email, str) else ''
         if not email:
             return Response({'error': 'user_email requis'}, status=status.HTTP_400_BAD_REQUEST)
         access, created = SensorUserAccess.objects.get_or_create(
@@ -457,7 +458,8 @@ class WebhookUserAccessListView(APIView):
 
     def post(self, request, pk):
         webhook = get_object_or_404(Webhook, pk=pk)
-        email   = request.data.get('user_email', '').strip().lower()
+        email   = request.data.get('user_email', '')
+        email   = email.strip().lower() if isinstance(email, str) else ''
         if not email:
             return Response({'error': 'user_email requis'}, status=status.HTTP_400_BAD_REQUEST)
         access, created = WebhookUserAccess.objects.get_or_create(
