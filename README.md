@@ -125,7 +125,8 @@ curl -X POST http://localhost:8086/api/sensors/1/data/ \
 
 Un webhook TTN ou ChirpStack se branche donc **sans aucune transformation intermédiaire**. À une
 condition : que le **payload formatter** soit configuré côté réseau, sinon `decoded_payload` est
-absent et la mesure arrive vide.
+absent et la mesure ne contient que `frm_payload` (chaîne base64, non vide) : elle n'a aucun champ
+exploitable et le tableau de bord l'ignore.
 
 ---
 
