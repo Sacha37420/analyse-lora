@@ -172,6 +172,13 @@ class MessagesTTNTests(SocleTestCase):
             with self.assertRaises(ttn.TTNError):
                 ttn.fetch_stored_uplinks(self.CONFIG)
 
+    def test_erreur_ttn_qui_n_est_pas_un_objet(self):
+        for ligne in ('{"error": "trop de requêtes"}', '[1, 2]'):
+            rep = mock.Mock(status_code=200, text=ligne + '\n')
+            with mock.patch('api.ttn.requests.get', return_value=rep):
+                with self.assertRaises(ttn.TTNError):
+                    ttn.fetch_stored_uplinks(self.CONFIG)
+
     def test_backfill_ignore_un_horodatage_illisible(self):
         wh = self.webhook('app', 'ttn', connection_config=self.CONFIG)
         s = self.sensor('w', protocol='ttn', webhook=wh, connection_config={'device_id': 'd1'})
@@ -182,6 +189,18 @@ class MessagesTTNTests(SocleTestCase):
             r = ttn.backfill(wh.connection_config, [s])
         self.assertEqual(r['inserted'], 1)
         self.assertEqual(SensorReading.objects.filter(sensor=s).count(), 1)
+
+
+class EmailNonTexteTests(SocleTestCase):
+    """`user_email` qui n'est pas une chaîne : 400, jamais 500."""
+
+    def test_user_email_non_texte_donne_400(self):
+        s = self.sensor('e1')
+        wh = self.webhook('wh-e')
+        for url in (f'/api/sensors/{s.id}/users/', f'/api/webhooks/{wh.id}/users/'):
+            for valeur in (123, ['a@b.fr'], {'x': 1}, None):
+                resp = self.dev.post(url, {'user_email': valeur}, format='json')
+                self.assertEqual(resp.status_code, 400, (url, valeur))
 
 
 class ProtocoleEtWebhookTests(SocleTestCase):

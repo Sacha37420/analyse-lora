@@ -86,8 +86,11 @@ def fetch_stored_uplinks(config: dict, device_id: str | None = None) -> list[dic
             obj = json.loads(line)
         except ValueError as e:
             raise TTNError("Réponse de TTN illisible : réessayez plus tard.") from e
+        if not isinstance(obj, dict):
+            raise TTNError("Réponse de TTN illisible : réessayez plus tard.")
         if 'error' in obj:
-            raise TTNError(f"Erreur TTN : {obj['error'].get('message', obj['error'])}")
+            err = obj['error']
+            raise TTNError(f"Erreur TTN : {err.get('message', err) if isinstance(err, dict) else err}")
         if 'result' in obj:
             uplinks.append(obj['result'])
     return uplinks
