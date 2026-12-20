@@ -78,15 +78,17 @@ erreur préexistante sans rapport) — à confirmer par le build Docker (`npm ci
 `host_ip: 127.0.0.1` pour les deux ports. Les trois tests du lot demandent le déploiement. Reste la
 couleur par défaut d'une grandeur (hors chantier).
 
-## Lot 5 — Passage au chemin à portes   ·   statut : à faire
+## Lot 5 — Passage au chemin à portes   ·   statut : livré
 **Objectif :** l'app se déploie par le moteur, tests compris (chantier T1 de `to_do_global.md`).
 **Tâches :**
-- [ ] Ligne `.owners` `analyse-lora:sacha` (fichier d'architecte)
-- [ ] Premier déploiement par lab-admin → « Déployer »
+- [x] Ligne `.owners` `analyse-lora:sacha` (fichier d'architecte) — posée le 2026-12-05 (T1)
+- [x] Premier déploiement par le moteur (`labmcp.chain deploy`) — 2026-12-20, commit `376fe01`
 **Tests à passer avant de clore le lot :**
-- [ ] `bash scripts/validate-app.sh analyse-lora --quality-only` vert
-- [ ] `.lab-state/deployed/analyse-lora.json` porte `backend: ok` et `cloisonnement: ok`
-**Vérifié le :**
+- [x] `bash scripts/validate-app.sh analyse-lora --quality-only` vert
+- [x] `.lab-state/deployed/analyse-lora.json` porte `backend: ok` et `cloisonnement: ok`
+**Vérifié le :** 2026-12-20 — les deux contrôles ci-dessus. Écart connu, hors de ce lot : la validation
+complète (celle d'un développeur) refuse les chemins Caddy `/lora` et `/lora-api` (attendus : `/analyse-lora`,
+`/analyse-lora-api`) ; sans effet pour une app du superutilisateur, validée en `--quality-only`.
 
 ## Mise en service — chantier « failles » (2026-11-01)
 Les mentions « non déployé » ci-dessus datent d'avant cette mise en service. Image construite pendant
