@@ -247,7 +247,7 @@ class DashboardGaugesView(APIView):
             for s in sensors:
                 qs = s.readings.filter(timestamp__gte=start, timestamp__lte=end, data__has_key=field)
                 values += [r.data.get(field) for r in qs if isinstance(r.data, dict)]
-            values = [v for v in values if isinstance(v, (int, float))]
+            values = [v for v in values if _is_number(v)]   # un booléen n'est pas une mesure
             if values:
                 lo, hi = min(values), max(values)
                 pad = (hi - lo) * 0.1 or 1.0

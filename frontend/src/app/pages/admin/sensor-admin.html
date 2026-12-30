@@ -15,32 +15,32 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label>Nom</label>
-          <input [(ngModel)]="formName" (blur)="autoSlug()" placeholder="Ex : Capteur Température Serre">
+          <label for="sensor-name">Nom</label>
+          <input id="sensor-name" [(ngModel)]="formName" (blur)="autoSlug()" placeholder="Ex : Capteur Température Serre">
         </div>
         <div class="form-group">
-          <label>Slug (identifiant court)</label>
-          <input [(ngModel)]="formSlug" placeholder="ex: temp-serre-01">
+          <label for="sensor-slug">Slug (identifiant court)</label>
+          <input id="sensor-slug" [(ngModel)]="formSlug" placeholder="ex: temp-serre-01">
         </div>
       </div>
 
       <div class="form-group">
-        <label>Description</label>
-        <textarea [(ngModel)]="formDesc" rows="2" placeholder="Description optionnelle"></textarea>
+        <label for="sensor-desc">Description</label>
+        <textarea id="sensor-desc" [(ngModel)]="formDesc" rows="2" placeholder="Description optionnelle"></textarea>
       </div>
 
       <div class="form-row">
         <div class="form-group">
-          <label>Protocole de connexion</label>
-          <select [(ngModel)]="formProtocol">
+          <label for="sensor-protocol">Protocole de connexion</label>
+          <select id="sensor-protocol" [(ngModel)]="formProtocol">
             @for (p of protocols; track p.value) {
               <option [value]="p.value">{{ p.label }}</option>
             }
           </select>
         </div>
         <div class="form-group">
-          <label>Actif</label>
-          <select [(ngModel)]="formActive">
+          <label for="sensor-active">Actif</label>
+          <select id="sensor-active" [(ngModel)]="formActive">
             <option [ngValue]="true">Oui</option>
             <option [ngValue]="false">Non</option>
           </select>
@@ -49,8 +49,8 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label>Emplacement</label>
-          <select [(ngModel)]="formLocation">
+          <label for="sensor-location">Emplacement</label>
+          <select id="sensor-location" [(ngModel)]="formLocation">
             <option value="interior">Intérieur</option>
             <option value="exterior">Extérieur</option>
           </select>

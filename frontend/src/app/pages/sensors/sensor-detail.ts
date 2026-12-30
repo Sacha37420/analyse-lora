@@ -6,6 +6,10 @@ import { LoraService, Sensor, SensorReading, ReadingsPage } from '../../core/lor
 import { messageErreur } from '../../core/http-error';
 import { localInputToIso } from '../../core/local-datetime';
 
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
 @Component({
   selector: 'app-sensor-detail',
   standalone: true,
@@ -33,7 +37,9 @@ export class SensorDetailComponent implements OnInit {
   get allColumns(): string[] {
     const readings = this.page()?.results ?? [];
     const keys = new Set<string>();
-    readings.forEach(r => Object.keys(r.data).forEach(k => keys.add(k)));
+    // Une lecture n'est pas toujours un objet (uplink TTN sans payload formatter :
+    // `frm_payload` est une chaîne) : `Object.keys` en faisait une colonne par caractère.
+    readings.forEach(r => { if (isObject(r.data)) Object.keys(r.data).forEach(k => keys.add(k)); });
     return ['timestamp', ...Array.from(keys)];
   }
 
@@ -67,7 +73,7 @@ export class SensorDetailComponent implements OnInit {
     if (col === 'timestamp') {
       return new Date(reading.timestamp).toLocaleString('fr-FR');
     }
-    const v = reading.data[col];
+    const v = isObject(reading.data) ? reading.data[col] : null;
     return v != null ? String(v) : '—';
   }
 
