@@ -163,6 +163,7 @@ export class MeasureViewComponent implements OnInit, OnDestroy {
     this.saving.set(true);
     this.formError.set(null);
     const data = {
+      sensor: this.sensorId, // exigé par l'API, à la création comme à la modification
       name: this.formName, formula: this.formFormula,
       unit: this.formUnit, color: this.formColor, description: this.formDesc,
     };
