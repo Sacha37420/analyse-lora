@@ -52,8 +52,8 @@
           <!-- Rattachement à un webhook partagé -->
           @if (activeMethod.supports_webhook) {
             <div class="form-group webhook-select">
-              <label>Webhook associé</label>
-              <select [ngModel]="selectedWebhookId()" (ngModelChange)="selectWebhook($any($event))">
+              <label for="conn-webhook">Webhook associé</label>
+              <select id="conn-webhook" [ngModel]="selectedWebhookId()" (ngModelChange)="selectWebhook($any($event))">
                 <option [ngValue]="null">Aucun — capteur autonome (endpoint dédié)</option>
                 @for (w of webhooksForProtocol; track w.id) {
                   <option [ngValue]="w.id">{{ w.name }}</option>
@@ -72,8 +72,9 @@
             @if (activeMethod.webhook_guide; as wg) {
               <div class="config-fields">
                 <div class="form-group">
-                  <label>{{ wg.sensor_field.label }} <span class="required">*</span></label>
+                  <label [attr.for]="'conn-field-' + wg.sensor_field.key">{{ wg.sensor_field.label }} <span class="required">*</span></label>
                   <input
+                    [id]="'conn-field-' + wg.sensor_field.key"
                     [value]="fieldValue(wg.sensor_field.key)"
                     (input)="setField(wg.sensor_field.key, $any($event.target).value)"
                     [placeholder]="wg.sensor_field.placeholder"
@@ -92,11 +93,12 @@
                 <h4>Paramètres</h4>
                 @for (field of activeMethod.fields; track field.key) {
                   <div class="form-group">
-                    <label>
+                    <label [attr.for]="'conn-field-' + field.key">
                       {{ field.label }}
                       @if (field.required) { <span class="required">*</span> }
                     </label>
                     <input
+                      [id]="'conn-field-' + field.key"
                       [value]="fieldValue(field.key)"
                       (input)="setField(field.key, $any($event.target).value)"
                       [placeholder]="field.placeholder"
