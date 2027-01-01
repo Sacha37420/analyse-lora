@@ -43,8 +43,8 @@
 
           <div class="form-row">
             <div class="form-group">
-              <label>Localisation (ville)</label>
-              <input [(ngModel)]="s.weatherLocation" placeholder="Ex : Paris">
+              <label [attr.for]="'weather-location-' + scopeKey(s)">Localisation (ville)</label>
+              <input [id]="'weather-location-' + scopeKey(s)" [(ngModel)]="s.weatherLocation" placeholder="Ex : Paris">
             </div>
           </div>
 

@@ -18,12 +18,12 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label>Nom</label>
-          <input [(ngModel)]="formName" placeholder="Ex : sacha-webhook">
+          <label for="webhook-name">Nom</label>
+          <input id="webhook-name" [(ngModel)]="formName" placeholder="Ex : sacha-webhook">
         </div>
         <div class="form-group">
-          <label>Protocole</label>
-          <select [(ngModel)]="formProtocol" (ngModelChange)="onProtocolChange()" [disabled]="!!editing()">
+          <label for="webhook-protocol">Protocole</label>
+          <select id="webhook-protocol" [(ngModel)]="formProtocol" (ngModelChange)="onProtocolChange()" [disabled]="!!editing()">
             @for (m of webhookProtocols; track m.protocol) {
               <option [value]="m.protocol">{{ m.label }}</option>
             }
@@ -36,11 +36,12 @@
           <h3>Paramètres partagés par tous les capteurs de ce webhook</h3>
           @for (field of activeMethod!.webhook_guide!.fields; track field.key) {
             <div class="form-group">
-              <label>
+              <label [attr.for]="'webhook-field-' + field.key">
                 {{ field.label }}
                 @if (field.required) { <span class="required">*</span> }
               </label>
               <input
+                [id]="'webhook-field-' + field.key"
                 [value]="fieldValue(field.key)"
                 (input)="setField(field.key, $any($event.target).value)"
                 [placeholder]="field.placeholder"
@@ -51,8 +52,8 @@
       }
 
       <div class="form-group">
-        <label>Actif</label>
-        <select [(ngModel)]="formActive">
+        <label for="webhook-active">Actif</label>
+        <select id="webhook-active" [(ngModel)]="formActive">
           <option [ngValue]="true">Oui</option>
           <option [ngValue]="false">Non</option>
         </select>

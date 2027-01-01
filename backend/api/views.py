@@ -534,7 +534,9 @@ class SensorDataView(APIView):
         qs = _filter_period(sensor.readings.all(), request.query_params)
 
         try:
-            page_size = min(int(request.query_params.get('page_size', 100)), 1000)
+            # Bornée des deux côtés : une taille nulle ou négative donnait une
+            # tranche négative, que l'ORM refuse (erreur 500).
+            page_size = max(min(int(request.query_params.get('page_size', 100)), 1000), 1)
             page      = max(int(request.query_params.get('page', 1)), 1)
         except ValueError:
             page_size, page = 100, 1
@@ -813,7 +815,10 @@ class MeasureComputeView(APIView):
             return Response({'error': 'Accès refusé'}, status=status.HTTP_403_FORBIDDEN)
 
         qs = _filter_period(sensor.readings.all(), request.query_params)
-        qs = qs.order_by('timestamp')[:2000]
+        # Au-delà de 2000 lectures, on garde les plus récentes (rendues dans
+        # l'ordre chronologique) : `order_by('timestamp')[:2000]` gardait les
+        # plus anciennes, et la courbe s'arrêtait avant la fin de la plage.
+        qs = list(qs.order_by('-timestamp')[:2000])[::-1]
 
         points = []
         try:

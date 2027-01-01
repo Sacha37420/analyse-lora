@@ -1,3 +1,5 @@
+import re
+
 from rest_framework import serializers
 from .formula import FormulaError, compile_formula
 from .models import Sensor, SensorUserAccess, SensorReading, ComputedMeasure, Webhook, WebhookUserAccess
@@ -135,6 +137,13 @@ class ComputedMeasureSerializer(serializers.ModelSerializer):
         model  = ComputedMeasure
         fields = ['id', 'sensor', 'name', 'description', 'formula', 'unit', 'color', 'created_at']
         read_only_fields = ['created_at']
+
+    def validate_color(self, value):
+        # Le graphique ajoute un canal alpha au code (`color + '22'`) : seul un
+        # « #rrggbb » donne une couleur valide, le reste une courbe invisible.
+        if not re.fullmatch(r'#[0-9a-fA-F]{6}', value):
+            raise serializers.ValidationError("Couleur attendue au format #rrggbb (ex. #2a78d6).")
+        return value
 
     def validate_formula(self, value):
         # Refusée ici (400) plutôt qu'à chaque calcul : voir api/formula.py.

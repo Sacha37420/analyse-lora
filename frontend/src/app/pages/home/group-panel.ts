@@ -47,6 +47,10 @@ export class GroupPanelComponent implements OnInit, OnDestroy {
   gauges        = signal<GaugeData[]>([]);
   loading       = signal(true);
   chartLoading  = signal(false);
+  /** Échec du graphique ou des jauges : affiché sous les contrôles, sans masquer le panneau. */
+  chartError    = signal<string | null>(null);
+  /** Aucun point capteur sur la période choisie : le graphique serait vide sans explication. */
+  chartEmpty    = signal(false);
   error         = signal<string | null>(null);
 
   backfilling    = signal(false);
@@ -130,6 +134,11 @@ export class GroupPanelComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** Identifiant unique d'un contrôle du panneau (plusieurs panneaux par page). */
+  controlId(name: string): string {
+    return `${name}-${this.group.type}-${this.group.id}`;
+  }
+
   colorForSensor(sensorId: number): string {
     return this.sensorColorMap.get(sensorId) ?? 'var(--accent)';
   }
@@ -139,17 +148,27 @@ export class GroupPanelComponent implements OnInit, OnDestroy {
     if (!field) return;
 
     this.chartLoading.set(true);
+    this.chartError.set(null);
+    this.chartEmpty.set(false);
     this.lora.getDashboardChart(this.group.type, this.group.id, field, this.period()).subscribe({
       next: data => {
         this.chartLoading.set(false);
+        this.chartEmpty.set(data.sensors.every(s => s.points.length === 0));
         setTimeout(() => this.drawChart(data), 0);
       },
-      error: () => this.chartLoading.set(false),
+      error: e => {
+        this.chartLoading.set(false);
+        this.chartError.set(messageErreur(e, 'Chargement du graphique impossible'));
+      },
     });
 
     if (this.hasGauges) {
       this.lora.getDashboardGauges(this.group.type, this.group.id, field, this.period()).subscribe({
         next: g => this.gauges.set(g.gauges),
+        error: e => {
+          this.gauges.set([]);
+          this.chartError.set(messageErreur(e, 'Chargement des jauges impossible'));
+        },
       });
     } else {
       this.gauges.set([]);
